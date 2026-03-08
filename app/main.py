@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import json
 
 from openai import OpenAI
 
@@ -54,8 +55,8 @@ def main():
     if (tool_calls and len(tool_calls)>0):
 
         function_name = tool_calls[0].function.name
-        argument = tool_calls[0].function.arguments.file_path
-        functions[function_name](argument)
+        argument = json.loads(tool_calls[0].function.arguments)
+        functions[function_name](argument["file_path"])
 
 
 
