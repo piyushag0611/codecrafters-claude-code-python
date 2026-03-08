@@ -60,13 +60,13 @@ def main():
 
         tool_calls = chat.choices[0].message.tool_calls
 
-        messages.append({
-            "role": "assistant",
-            "content": null,
-            "tool_calls": tool_calls
-        })
-
         if (tool_calls and len(tool_calls)>0):
+
+            messages.append({
+                "role": "assistant",
+                "content": None,
+                "tool_calls": tool_calls
+            })
 
             function_name = tool_calls[0].function.name
             argument = json.loads(tool_calls[0].function.arguments)
