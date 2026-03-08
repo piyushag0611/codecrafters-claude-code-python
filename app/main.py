@@ -19,54 +19,70 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tools = [
-            {
-                "type": "function",
-                "function": {
-                    "name": "Read",
-                    "description": "Read and return the contents of a file",
-                    "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "file_path": {
-                        "type": "string",
-                        "description": "The path to the file to read"
-                        }
-                    },
-                    "required": ["file_path"]
-                    }
-                }
-            }
-        ]
-    )
-
     functions = {
         "Read" : Read
     }
 
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
 
-    tool_calls = chat.choices[0].message.tool_calls
+    tools = [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "Read",
+                        "description": "Read and return the contents of a file",
+                        "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "file_path": {
+                            "type": "string",
+                            "description": "The path to the file to read"
+                            }
+                        },
+                        "required": ["file_path"]
+                        }
+                    }
+                }
+            ]
 
-    if (tool_calls and len(tool_calls)>0):
+    messages = [{"role": "user", "content": args.p}]
 
-        function_name = tool_calls[0].function.name
-        argument = json.loads(tool_calls[0].function.arguments)
-        functions[function_name](argument["file_path"])
 
-    else:
-        print(chat.choices[0].message.content)
+    while True:
+
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tools = tools
+        )
+
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
+
+        tool_calls = chat.choices[0].message.tool_calls
+
+        if (tool_calls and len(tool_calls)>0):
+
+            function_name = tool_calls[0].function.name
+            argument = json.loads(tool_calls[0].function.arguments)
+            message_content = functions[function_name](argument["file_path"])
+            messages.append({
+                "role": "tool",
+                "tool_call_id": tool_calls[0].id
+                "content": message_content
+            })
+
+        else:
+            print(chat.choices[0].message.content)
+            break
     
 
 
 def Read(file_path):
 
+    message = ""
     with open(file_path, "r") as f:
-        print(f.read())
+        message = f.read()
+    return message
 
 
 if __name__ == "__main__":
