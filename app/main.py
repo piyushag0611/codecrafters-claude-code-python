@@ -67,7 +67,7 @@ def main():
             message_content = functions[function_name](argument["file_path"])
             messages.append({
                 "role": "tool",
-                "tool_call_id": tool_calls[0].id
+                "tool_call_id": tool_calls[0].id,
                 "content": message_content
             })
 
